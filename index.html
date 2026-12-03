@@ -222,6 +222,10 @@
       gap: 14px;
     }
 
+    .slides-list.is-dense {
+      grid-template-columns: 1fr;
+    }
+
     .slide-card {
       padding: 12px;
       border-radius: 18px;
@@ -317,6 +321,31 @@
       border: 1px dashed rgba(111, 93, 67, 0.18);
       background: rgba(255, 252, 247, 0.26);
       color: var(--ink-muted);
+    }
+
+    .slide-stage.is-dense .card-actions {
+      right: 4px;
+      bottom: 4px;
+      gap: 3px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      max-width: calc(100% - 8px);
+    }
+
+    .slide-stage.is-dense .icon-chip {
+      width: 22px;
+      height: 22px;
+    }
+
+    .slide-stage.is-dense .icon-chip svg {
+      width: 12px;
+      height: 12px;
+    }
+
+    .slide-stage.is-dense .slot-placeholder {
+      font-size: 0.72rem;
+      text-align: center;
+      padding: 2px;
     }
 
     .preview-modal {
@@ -434,6 +463,12 @@
             <option value="4">4 张 / 页</option>
             <option value="5">5 张 / 页</option>
             <option value="6">6 张 / 页</option>
+            <option value="10">10 张 / 页（上下各 5 张）</option>
+            <option value="12">12 张 / 页（上下各 6 张）</option>
+            <option value="14">14 张 / 页（上下各 7 张）</option>
+            <option value="16">16 张 / 页（上下各 8 张）</option>
+            <option value="18">18 张 / 页（上下各 9 张）</option>
+            <option value="20">20 张 / 页（上下各 10 张）</option>
           </select>
         </label>
       </div>
@@ -652,22 +687,33 @@
       }
 
       function getLayoutSlots(count) {
-        const rowConfigs = {
-          1: { width: 0.4, top: 0.08, height: 0.84 },
-          2: { width: 0.36, top: 0.08, height: 0.84 },
-          3: { width: 0.305, top: 0.08, height: 0.84 },
-          4: { width: 0.228, top: 0.11, height: 0.78 },
-          5: { width: 0.18, top: 0.14, height: 0.72 },
-          6: { width: 0.15, top: 0.16, height: 0.68 },
+        const layoutConfigs = {
+          1: { rows: 1, cols: 1, width: 0.4, top: 0.08, height: 0.84, rowGap: 0 },
+          2: { rows: 1, cols: 2, width: 0.36, top: 0.08, height: 0.84, rowGap: 0 },
+          3: { rows: 1, cols: 3, width: 0.305, top: 0.08, height: 0.84, rowGap: 0 },
+          4: { rows: 1, cols: 4, width: 0.228, top: 0.11, height: 0.78, rowGap: 0 },
+          5: { rows: 1, cols: 5, width: 0.18, top: 0.14, height: 0.72, rowGap: 0 },
+          6: { rows: 1, cols: 6, width: 0.15, top: 0.16, height: 0.68, rowGap: 0 },
+          10: { rows: 2, cols: 5, width: 0.18, top: 0.08, height: 0.41, rowGap: 0.04 },
+          12: { rows: 2, cols: 6, width: 0.15, top: 0.08, height: 0.41, rowGap: 0.04 },
+          14: { rows: 2, cols: 7, width: 0.13, top: 0.08, height: 0.41, rowGap: 0.04 },
+          16: { rows: 2, cols: 8, width: 0.114, top: 0.08, height: 0.41, rowGap: 0.04 },
+          18: { rows: 2, cols: 9, width: 0.101, top: 0.08, height: 0.41, rowGap: 0.04 },
+          20: { rows: 2, cols: 10, width: 0.091, top: 0.08, height: 0.41, rowGap: 0.04 },
         };
-        const config = rowConfigs[count] || rowConfigs[3];
-        const gap = (1 - count * config.width) / (count + 1);
-        return Array.from({ length: count }, (_, index) => ({
-          x: gap + index * (config.width + gap),
-          y: config.top,
-          w: config.width,
-          h: config.height,
-        }));
+        const config = layoutConfigs[count] || layoutConfigs[3];
+        const colGap = (1 - config.cols * config.width) / (config.cols + 1);
+        const totalSlots = config.rows * config.cols;
+        return Array.from({ length: totalSlots }, (_, index) => {
+          const row = Math.floor(index / config.cols);
+          const col = index % config.cols;
+          return {
+            x: colGap + col * (config.width + colGap),
+            y: config.top + row * (config.height + config.rowGap),
+            w: config.width,
+            h: config.height,
+          };
+        });
       }
 
       function getContainPlacement(box, image) {
@@ -813,9 +859,11 @@
 
       function render() {
         const groups = getGroupedFiles();
+        const isDense = state.filesPerSlide >= 10;
         els.statCount.textContent = String(state.selectedFiles.length);
         els.statRule.textContent = state.filesPerSlide + ' / 页';
         els.statPages.textContent = String(groups.length);
+        els.slidesList.classList.toggle('is-dense', isDense);
         els.slidesList.innerHTML = '';
         els.emptyState.hidden = groups.length > 0;
 
@@ -828,7 +876,7 @@
           slideCard.appendChild(slideHead);
 
           const slideStage = document.createElement('div');
-          slideStage.className = 'slide-stage';
+          slideStage.className = 'slide-stage' + (isDense ? ' is-dense' : '');
           const slots = getLayoutSlots(state.filesPerSlide);
 
           for (let i = 0; i < state.filesPerSlide; i += 1) {
